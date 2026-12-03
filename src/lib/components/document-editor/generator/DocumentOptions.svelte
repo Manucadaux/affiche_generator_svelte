@@ -1,27 +1,8 @@
 <script>
-	import EditableField from '#lib/components/ui/EditableField.svelte';
-
-	let {
-		nbPages,
-		documentName = $bindable(),
-		onAddPage,
-		onDeleteLastPage,
-		onUpdateDocument,
-		renderHref
-	} = $props();
+	let { nbPages, onAddPage, onDeleteLastPage } = $props();
 </script>
 
 <div class="documentOptions">
-	<div class="documentName">
-		<p>Nom du document</p>
-		<EditableField
-			bind:value={documentName}
-			size="editor"
-			label="Nom du document"
-			onSave={(value) => onUpdateDocument('name', value)}
-		/>
-	</div>
-
 	<div class="pageOptions">
 		<span>Nombre de pages :</span>
 
@@ -40,13 +21,10 @@
 			<button class="eventCounterBtn" onclick={onAddPage} aria-label="Ajouter une page"> + </button>
 		</div>
 	</div>
-
-	<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
-	<a href={renderHref} class="btn btn-block btn-primary"> Générer le PDF </a>
 </div>
 
 <style>
-	.documentOptions > div {
+	.documentOptions {
 		margin: 25px 0;
 	}
 

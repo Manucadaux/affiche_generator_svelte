@@ -51,11 +51,11 @@
 <style>
 	.generatorMenu {
 		position: absolute;
-		top: 65px;
+		top: 0;
 		left: 0;
 		z-index: 50;
 		width: 270px;
-		max-height: calc(100% - 65px);
+		max-height: 100%;
 		overflow-y: auto;
 		padding: 16px;
 		border: 1px solid var(--color-base-300);

@@ -1,5 +1,5 @@
 <script>
-	import GeneratorHeader from '#lib/components/document-editor/generator/GeneratorHeader.svelte';
+	import EditorToolbar from '#lib/components/document-editor/EditorToolbar.svelte';
 	import DocumentOptions from '#lib/components/document-editor/generator/DocumentOptions.svelte';
 	import DisplayOptions from '#lib/components/document-editor/generator/DisplayOptions.svelte';
 	import GeneratorOptions from '#lib/components/document-editor/generator/GeneratorOptions.svelte';
@@ -25,15 +25,31 @@
 		onUpdateDocument,
 		onUpdateStyle,
 		onBeginColorEdit,
-		onEndColorEdit
+		onEndColorEdit,
+		canUndo = false,
+		canRedo = false,
+		onUndo,
+		onRedo,
+		standalone = false
 	} = $props();
 
 	let isMenuOpen = $state(false);
 </script>
 
-<div class="generator bg-base-300">
-	<GeneratorHeader bind:selectedTheme onMenuClick={() => (isMenuOpen = !isMenuOpen)} />
+<EditorToolbar
+	{canUndo}
+	{canRedo}
+	{onUndo}
+	{onRedo}
+	{renderHref}
+	{standalone}
+	bind:selectedTheme
+	bind:documentName
+	{onUpdateDocument}
+	onMenuClick={() => (isMenuOpen = !isMenuOpen)}
+/>
 
+<div class="generator bg-base-300">
 	{#if isMenuOpen}
 		<GeneratorMenu
 			{documents}
@@ -44,14 +60,7 @@
 		/>
 	{/if}
 
-	<DocumentOptions
-		{nbPages}
-		bind:documentName
-		{onAddPage}
-		{onDeleteLastPage}
-		{onUpdateDocument}
-		{renderHref}
-	/>
+	<DocumentOptions {nbPages} {onAddPage} {onDeleteLastPage} />
 
 	<DisplayOptions bind:styles />
 
@@ -76,9 +85,9 @@
 	.generator {
 		width: 310px;
 		padding: 0 20px;
-		height: 100%;
+		height: calc(100% - 54px);
 		position: fixed;
-		top: 0;
+		top: 54px;
 		left: 0;
 		overflow-y: auto;
 	}

@@ -32,7 +32,6 @@
 	import { onMount, tick } from 'svelte';
 
 	import Toast from '#lib/components/ui/Toast.svelte';
-	import EditorToolbar from '#lib/components/document-editor/EditorToolbar.svelte';
 	import Generator from '#lib/components/document-editor/Generator.svelte';
 	import PageEditor from '#lib/components/document-editor/PageEditor.svelte';
 	import EventEditor from '#lib/components/document-editor/EventEditor.svelte';
@@ -625,6 +624,11 @@
 		bind:styles={styles.current}
 		bind:selectedTheme={selectedTheme.current}
 		bind:documentName={documentName.current}
+		canUndo={historyState.canUndo}
+		canRedo={historyState.canRedo}
+		onUndo={handleUndo}
+		onRedo={handleRedo}
+		{standalone}
 		onAddPage={handleAddPage}
 		onDeleteLastPage={deleteLastPage}
 		onNavigateHome={handleNavigateHome}
@@ -636,12 +640,6 @@
 	/>
 
 	<div class="container">
-		<EditorToolbar
-			canUndo={historyState.canUndo}
-			canRedo={historyState.canRedo}
-			onUndo={handleUndo}
-			onRedo={handleRedo}
-		/>
 		{#each pages.current as page, i (page.id)}
 			<div class="editorPage" id={`page-${page.id}`} out:slide={{ duration: 500 }}>
 				<PageEditor
@@ -721,6 +719,7 @@
 		top: 54px;
 		left: 350px;
 		padding-bottom: 40px;
+		padding-top: 16px;
 	}
 
 	.editorContainer {
