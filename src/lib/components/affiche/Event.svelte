@@ -122,6 +122,8 @@
 		display: flex;
 		flex-direction: column;
 		cursor: pointer;
+		pointer-events: auto;
+		position: relative;
 	}
 
 	.event:focus-visible {

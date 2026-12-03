@@ -28,7 +28,7 @@
 	import { applyTheme } from '#lib/utils/theme/applyTheme.svelte.js';
 	import { createDocumentPersistence } from '#lib/utils/editor/documentPersistence.svelte.js';
 
-	import { slide } from 'svelte/transition';
+	import { slide, fly } from 'svelte/transition';
 	import { onMount, tick } from 'svelte';
 
 	import Toast from '#lib/components/ui/Toast.svelte';
@@ -685,16 +685,22 @@
 		onclick={() => (selectedEventId = null)}
 	></button>
 
-	<div class="editorContainer card border border-base-300 bg-base-100 shadow-xl">
-		<EventEditor
-			event={selectedEvent}
-			onUpdateEvent={handleUpdateEvent}
-			onChangeImage={handleImageChange}
-			onBeginEdit={beginEventEdit}
-			onEndEdit={endEventEdit}
-			onClose={() => (selectedEventId = null)}
-		/>
-	</div>
+	{#key selectedEvent.id}
+		<div
+			class="editorContainer card border border-base-300 bg-base-100 shadow-xl"
+			in:fly={{ x: 24, duration: 160 }}
+			out:fly={{ x: 24, duration: 120 }}
+		>
+			<EventEditor
+				event={selectedEvent}
+				onUpdateEvent={handleUpdateEvent}
+				onChangeImage={handleImageChange}
+				onBeginEdit={beginEventEdit}
+				onEndEdit={endEventEdit}
+				onClose={() => (selectedEventId = null)}
+			/>
+		</div>
+	{/key}
 {/if}
 
 {#if toastMessage}
@@ -720,16 +726,23 @@
 		left: 350px;
 		padding-bottom: 40px;
 		padding-top: 16px;
+		z-index: 10;
+		pointer-events: none;
 	}
 
 	.editorContainer {
 		position: fixed;
-		top: 10px;
+		top: 64px;
 		right: 20px;
 		width: 380px;
-		height: calc(100vh - 20px);
+		height: calc(100vh - 74px);
 		overflow-y: auto;
-		z-index: 10;
+		z-index: 11;
+	}
+
+	.editorPage {
+		scroll-margin-top: 56px;
+		pointer-events: none;
 	}
 
 	.editorBackdrop {
