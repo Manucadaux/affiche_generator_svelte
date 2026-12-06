@@ -36,7 +36,6 @@
 		"vite-plugin-singlefile": "^2.3.4"
 	},
 	"imports": {
-		"#lib": "./src/lib/index.js",
 		"#lib/*": "./src/lib/*"
 	},
 	"dependencies": {
