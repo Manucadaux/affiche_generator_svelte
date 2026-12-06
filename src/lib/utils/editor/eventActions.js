@@ -32,7 +32,7 @@ export function createEventActions(dependencies) {
 
 	/**
 	 * Vérifie si un évènement contient des informations personnalisées.
-	 * @param {Object} event
+	 * @param {Event} event
 	 * @param {Blob | null} image
 	 * @returns {boolean}
 	 */
@@ -40,10 +40,11 @@ export function createEventActions(dependencies) {
 		if (image) return true;
 
 		const defaultOptions = /** @type {Record<string, unknown>} */ (defaultEventOptions);
+		const eventValues = /** @type {Record<string, unknown>} */ (event);
 
-		return Object.entries(event).some(([key, value]) => {
-			if (key === 'id' || key === 'imageVersion') return false;
-			return value !== defaultOptions[key];
+		return Object.entries(defaultOptions).some(([key, defaultValue]) => {
+			if (key === 'imageVersion') return false;
+			return eventValues[key] !== defaultValue;
 		});
 	}
 
