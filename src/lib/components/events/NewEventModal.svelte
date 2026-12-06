@@ -282,10 +282,6 @@
 	}
 </script>
 
-{#if errorMessage}
-	<Toast message={errorMessage} type="error" duration={2500} onClose={onErrorClose} />
-{/if}
-
 <Modal title={eventToEdit ? "Modifier l'événement" : 'Nouvel événement'} size="xl" {onClose}>
 	<form onsubmit={handleSubmit}>
 		<div class="max-h-[70vh] space-y-6 overflow-y-auto pr-1">
@@ -484,4 +480,8 @@
 			</button>
 		</footer>
 	</form>
+
+	{#if errorMessage}
+		<Toast message={errorMessage} type="error" duration={2500} onClose={onErrorClose} />
+	{/if}
 </Modal>
