@@ -54,17 +54,12 @@ export async function migrateDocumentsToIndexedDB() {
 	const existingDocuments = await getAllDocuments();
 	const existingIds = new Set(existingDocuments.map((document) => document.id));
 
-	let migratedCount = 0;
-
 	for (const document of legacyDocuments) {
 		if (existingIds.has(document.id)) continue;
 
 		await addDocument(document);
 		existingIds.add(document.id);
-		migratedCount++;
 	}
 
 	localStorage.setItem(MIGRATION_KEY, '1');
-
-	console.info(`${migratedCount} document(s) migré(s) vers IndexedDB.`);
 }

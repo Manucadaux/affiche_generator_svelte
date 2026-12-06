@@ -231,7 +231,6 @@ export function migrateLegacyDocument({ documents, generateId, defaultStyles, de
 
 		if (isUntouchedLegacyDocument(legacyData, defaultEvent, defaultStyles)) {
 			localStorage.setItem(migrationKey, '1');
-			console.info('Aucun ancien document à migrer.');
 			return;
 		}
 
@@ -248,7 +247,6 @@ export function migrateLegacyDocument({ documents, generateId, defaultStyles, de
 		documents.current = updatedDocuments;
 
 		localStorage.setItem(migrationKey, '1');
-		console.info('Migration des anciennes données effectuée.');
 	} catch (error) {
 		console.error('Erreur lors de la migration des documents :', error);
 	}
