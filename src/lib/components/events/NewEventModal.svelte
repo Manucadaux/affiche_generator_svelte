@@ -6,6 +6,7 @@
 	import { Plus, Trash } from '@lucide/svelte';
 	import Modal from '#lib/components/ui/Modal.svelte';
 	import DateRangePicker from '#lib/components/ui/DateRangePicker.svelte';
+	import Toast from '#lib/components/ui/Toast.svelte';
 	import { optionsLibrary } from '#lib/data/options.js';
 	import { untrack } from 'svelte';
 
@@ -64,12 +65,21 @@
 	/**
 	 * @type {{
 	 *   onClose: () => void,
-	 *   onSave: (event: Omit<ManagedEvent, 'id' | 'createdAt' | 'updatedAt'>) => void,
+	 *   onSave: (event: Omit<ManagedEvent, 'id' | 'createdAt' | 'updatedAt'>) => void | Promise<void>,
 	 *   initialLibraryId?: number | null,
-	 *   eventToEdit?: ManagedEvent | null
+	 *   eventToEdit?: ManagedEvent | null,
+	 *   errorMessage: string,
+	 *   onErrorClose: () => void
 	 * }}
 	 */
-	let { onClose, onSave, initialLibraryId = null, eventToEdit = null } = $props();
+	let {
+		onClose,
+		onSave,
+		initialLibraryId = null,
+		eventToEdit = null,
+		errorMessage,
+		onErrorClose
+	} = $props();
 
 	const eventSections = /** @type {EventSection[]} */ (['Tout public', 'Jeunesse', 'Adulte']);
 
@@ -271,6 +281,10 @@
 		});
 	}
 </script>
+
+{#if errorMessage}
+	<Toast message={errorMessage} type="error" duration={2500} onClose={onErrorClose} />
+{/if}
 
 <Modal title={eventToEdit ? "Modifier l'événement" : 'Nouvel événement'} size="xl" {onClose}>
 	<form onsubmit={handleSubmit}>

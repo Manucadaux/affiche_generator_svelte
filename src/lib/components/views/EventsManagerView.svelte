@@ -66,6 +66,7 @@
 	let selectedSortDirection = $state('asc');
 
 	let toastMessage = $state('');
+	let saveErrorMessage = $state('');
 
 	/** @type {'success' | 'error'} */
 	let toastType = $state('success');
@@ -80,6 +81,7 @@
 
 	function handleOpenCreate() {
 		editingEvent = null;
+		saveErrorMessage = '';
 		showCreateModal = true;
 	}
 
@@ -88,6 +90,7 @@
 	 */
 	function handleOpenEdit(event) {
 		editingEvent = event;
+		saveErrorMessage = '';
 		showCreateModal = true;
 	}
 
@@ -124,8 +127,7 @@
 				const wasUpdated = await updateEvent(updatedEvent);
 
 				if (!wasUpdated) {
-					console.error("L'événement n'existe plus et n'a pas pu être modifié.");
-					return;
+					throw new Error("L'événement n'existe plus et n'a pas pu être modifié.");
 				}
 			} else {
 				const newEvent = createManagedEvent(eventData);
@@ -134,6 +136,7 @@
 
 			showCreateModal = false;
 			editingEvent = null;
+			saveErrorMessage = '';
 
 			try {
 				await refreshEvents();
@@ -145,6 +148,7 @@
 			}
 		} catch (error) {
 			console.error("Erreur lors de l'enregistrement de l'événement :", error);
+			saveErrorMessage = "Impossible d'enregistrer l'événement. Réessaie.";
 		}
 	}
 
@@ -487,9 +491,12 @@
 	<NewEventModal
 		initialLibraryId={activeLibraryId.current}
 		eventToEdit={editingEvent}
+		errorMessage={saveErrorMessage}
+		onErrorClose={() => (saveErrorMessage = '')}
 		onClose={() => {
 			showCreateModal = false;
 			editingEvent = null;
+			saveErrorMessage = '';
 		}}
 		onSave={handleSaveEvent}
 	/>
@@ -551,7 +558,7 @@
 	</div>
 {/if}
 
-{#if toastMessage}
+{#if toastMessage && !showCreateModal}
 	<Toast
 		message={toastMessage}
 		type={toastType}
