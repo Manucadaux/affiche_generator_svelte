@@ -4,24 +4,18 @@ import { searchItems } from '../collections/search.js';
  * Construire le texte utilisé pour rechercher un événement.
  *
  * @param {import('../types.js').ManagedEvent} event
- * @param {(libraryId: number | null) => string} getLibraryName
  * @returns {string}
  */
-export function getEventSearchText(event, getLibraryName = () => '') {
+export function getEventSearchText(event) {
 	return [
 		event.title,
-		getLibraryName(event.libraryId),
-		event.section,
-		event.highlight,
-		event.condition,
-		event.partner,
-		event.genre,
-		event.providers,
 		event.description,
-		event.posterDescription,
-		event.bookletDescription,
-		event.onlineDescription,
-		event.comment
+		event.location,
+		event.genre,
+		event.highlight,
+		event.providers,
+		event.partner,
+		event.actionType
 	]
 		.filter(Boolean)
 		.join(' ');
@@ -32,9 +26,8 @@ export function getEventSearchText(event, getLibraryName = () => '') {
  *
  * @param {import('../types.js').ManagedEvent[]} events
  * @param {string} query
- * @param {(libraryId: number | null) => string} [getLibraryName]
  * @returns {import('../types.js').ManagedEvent[]}
  */
-export function searchEvents(events, query, getLibraryName = () => '') {
-	return searchItems(events, query, (event) => getEventSearchText(event, getLibraryName));
+export function searchEvents(events, query) {
+	return searchItems(events, query, getEventSearchText);
 }

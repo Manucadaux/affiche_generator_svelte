@@ -12,6 +12,7 @@
 	import { applyTheme } from '#lib/utils/theme/applyTheme.svelte.js';
 	import { createManagedEvent } from '#lib/utils/events/eventFactory.js';
 	import { copyEventsToClipboard } from '#lib/utils/events/eventClipboard.js';
+	import { getVisibleEvents } from '#lib/utils/events/eventCollection.js';
 	import { optionsLibrary } from '#lib/data/options.js';
 
 	import AppHeader from '#lib/components/layout/AppHeader.svelte';
@@ -151,7 +152,7 @@
 	 * Sélectionne tous les événements affichés.
 	 */
 	function handleSelectAll() {
-		const visibleIds = sortedFilteredEvents.map((event) => event.id);
+		const visibleIds = visibleEvents.map((event) => event.id);
 		selectedEventIds = [...new Set([...selectedEventIds, ...visibleIds])];
 	}
 
@@ -257,9 +258,14 @@
 	 * Copie tous les événements sélectionnés dans l'ordre du tri actuel.
 	 */
 	async function handleCopySelected() {
-		const selectedEvents = events
-			.toSorted(compareEvents)
-			.filter((event) => selectedEventIds.includes(event.id));
+		const selectedEvents = getVisibleEvents(events, {
+			sortBy:
+				/** @type {'date' | 'title' | 'library' | 'date-asc' | 'date-desc' | 'title-asc' | 'library-asc' | 'updated-desc'} */ (
+					selectedSortBy
+				),
+			sortDirection: /** @type {'asc' | 'desc'} */ (selectedSortDirection),
+			getLibraryName
+		}).filter((event) => selectedEventIds.includes(event.id));
 
 		if (selectedEvents.length === 0) return;
 
@@ -310,119 +316,42 @@
 		[...new Set(events.map((event) => event.actionType.trim()).filter(Boolean))].sort()
 	);
 
-	let filteredEvents = $derived(
-		events.filter((event) => {
-			const query = searchQuery.trim().toLocaleLowerCase('fr');
-
-			const searchableText = [
-				event.title,
-				event.description,
-				event.location,
-				event.genre,
-				event.highlight,
-				event.providers,
-				event.partner,
-				event.actionType
-			]
-				.join(' ')
-				.toLocaleLowerCase('fr');
-
-			if (query && !searchableText.includes(query)) return false;
-
-			if (selectedLibraryId !== 'all' && event.libraryId !== Number(selectedLibraryId)) {
-				return false;
-			}
-
-			if (selectedSection !== 'all' && event.section !== selectedSection) {
-				return false;
-			}
-
-			const eventMonth = event.startDate?.slice(5, 7);
-			const eventYear = event.startDate?.slice(0, 4);
-
-			if (selectedMonth !== 'all' && eventMonth !== selectedMonth) {
-				return false;
-			}
-
-			if (selectedYear !== 'all' && eventYear !== selectedYear) {
-				return false;
-			}
-
-			if (selectedInscription === 'yes' && !event.inscription) {
-				return false;
-			}
-
-			if (selectedInscription === 'no' && event.inscription) {
-				return false;
-			}
-
-			if (selectedGenre !== 'all' && event.genre !== selectedGenre) {
-				return false;
-			}
-
-			if (selectedActionType !== 'all' && event.actionType !== selectedActionType) {
-				return false;
-			}
-
-			if (
-				showIncompleteOnly &&
-				event.title.trim() &&
-				event.libraryId !== null &&
-				event.startDate &&
-				event.section &&
-				event.description.trim()
-			) {
-				return false;
-			}
-
-			return true;
-		})
-	);
-
 	/**
-	 * Compare deux événements selon le critère et le sens choisis.
-	 * Les événements sans date restent en tête, comme dans le regroupement de la liste.
-	 * @param {import('#lib/utils/types.js').ManagedEvent} a
-	 * @param {import('#lib/utils/types.js').ManagedEvent} b
-	 * @returns {number}
+	 * Récupérer le nom d'une médiathèque.
+	 * @param {number | null} libraryId
+	 * @returns {string}
 	 */
-	function compareEvents(a, b) {
-		const direction = selectedSortDirection === 'asc' ? 1 : -1;
-
-		if (selectedSortBy === 'date') {
-			if (!a.startDate && b.startDate) return -1;
-			if (a.startDate && !b.startDate) return 1;
-		}
-
-		let valueA = '';
-		let valueB = '';
-
-		if (selectedSortBy === 'date') {
-			valueA = a.startDate ?? '';
-			valueB = b.startDate ?? '';
-		} else if (selectedSortBy === 'title') {
-			valueA = a.title.trim();
-			valueB = b.title.trim();
-		} else if (selectedSortBy === 'library') {
-			valueA = optionsLibrary.find((library) => library.id === a.libraryId)?.label ?? '';
-			valueB = optionsLibrary.find((library) => library.id === b.libraryId)?.label ?? '';
-		}
-
-		const comparison = valueA.localeCompare(valueB, 'fr', {
-			sensitivity: 'base',
-			numeric: true
-		});
-
-		if (comparison !== 0) {
-			return comparison * direction;
-		}
-
-		return a.title.localeCompare(b.title, 'fr', {
-			sensitivity: 'base'
-		});
+	function getLibraryName(libraryId) {
+		return optionsLibrary.find((library) => library.id === libraryId)?.label ?? '';
 	}
 
-	let sortedFilteredEvents = $derived(filteredEvents.toSorted(compareEvents));
+	/**
+	 * Liste des événements visibles après recherche, filtrage et tri.
+	 */
+	let visibleEvents = $derived(
+		getVisibleEvents(events, {
+			query: searchQuery,
+			filters: {
+				libraryIds: selectedLibraryId === 'all' ? [] : [Number(selectedLibraryId)],
+				sections:
+					selectedSection === 'all'
+						? []
+						: /** @type {import('#lib/utils/types.js').EventSection[]} */ ([selectedSection]),
+				month: selectedMonth === 'all' ? null : Number(selectedMonth),
+				year: selectedYear === 'all' ? null : Number(selectedYear),
+				inscription: selectedInscription === 'all' ? null : selectedInscription === 'yes',
+				genres: selectedGenre === 'all' ? [] : [selectedGenre],
+				actionTypes: selectedActionType === 'all' ? [] : [selectedActionType],
+				incomplete: showIncompleteOnly
+			},
+			sortBy:
+				/** @type {'date' | 'title' | 'library' | 'date-asc' | 'date-desc' | 'title-asc' | 'library-asc' | 'updated-desc'} */ (
+					selectedSortBy
+				),
+			sortDirection: /** @type {'asc' | 'desc'} */ (selectedSortDirection),
+			getLibraryName
+		})
+	);
 
 	onMount(async () => {
 		try {
@@ -466,11 +395,11 @@
 					onCreate={handleOpenCreate}
 				/>
 
-				{#if events.length > 0 && filteredEvents.length > 0}
+				{#if events.length > 0 && visibleEvents.length > 0}
 					<div class="mt-2">
 						<EventsSelectionToolbar
 							selectedCount={selectedEventIds.length}
-							totalCount={sortedFilteredEvents.length}
+							totalCount={visibleEvents.length}
 							onSelectAll={handleSelectAll}
 							onDeselectAll={handleDeselectAll}
 							onEdit={handleOpenBulkEdit}
@@ -500,7 +429,7 @@
 					<div class="flex min-h-full items-center justify-center">
 						<EmptyEvents onOpenCreate={handleOpenCreate} />
 					</div>
-				{:else if filteredEvents.length === 0}
+				{:else if visibleEvents.length === 0}
 					<div class="flex min-h-full items-center justify-center">
 						<p class="text-center text-base-content/60">
 							Aucun événement ne correspond aux critères de recherche.
@@ -508,7 +437,7 @@
 					</div>
 				{:else}
 					<EventsList
-						events={sortedFilteredEvents}
+						events={visibleEvents}
 						bind:selectedIds={selectedEventIds}
 						sortBy={selectedSortBy}
 						sortDirection={selectedSortDirection}

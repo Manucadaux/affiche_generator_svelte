@@ -2,34 +2,35 @@ import { filterItems } from '../collections/filter.js';
 
 /**
  * @typedef {Object} EventFilters
- * @property {number[]} [libraryIds] Médiathèques sélectionnées.
- * @property {import('../types.js').EventSection[]} [sections] Sections sélectionnées.
- * @property {string[]} [genres] Genres sélectionnés.
- * @property {number | null} [month] Mois sélectionné (1 à 12).
- * @property {number | null} [year] Année sélectionnée.
- * @property {boolean | null} [inscription] Avec ou sans inscription.
- * @property {boolean} [incomplete] Afficher uniquement les événements incomplets.
+ * @property {number[]} [libraryIds]
+ * @property {import('../types.js').EventSection[]} [sections]
+ * @property {string[]} [genres]
+ * @property {string[]} [actionTypes]
+ * @property {number | null} [month]
+ * @property {number | null} [year]
+ * @property {boolean | null} [inscription]
+ * @property {boolean} [incomplete]
  */
 
 /**
- * Déterminer si un événement manque d'informations essentielles.
+ * Déterminer si un événement est incomplet.
+ * On conserve ici les critères actuellement utilisés par le gestionnaire.
  *
  * @param {import('../types.js').ManagedEvent} event
  * @returns {boolean}
  */
 export function isEventIncomplete(event) {
-	return (
-		event.libraryId === null ||
-		event.section === null ||
-		!event.startDate ||
-		!event.description.trim()
+	return !(
+		event.title.trim() &&
+		event.libraryId !== null &&
+		event.startDate &&
+		event.section &&
+		event.description.trim()
 	);
 }
 
 /**
  * Filtrer les événements selon plusieurs critères indépendants.
- * Les valeurs sélectionnées dans une même catégorie fonctionnent en OU.
- * Les différentes catégories sont combinées en ET.
  *
  * @param {import('../types.js').ManagedEvent[]} events
  * @param {EventFilters} [filters]
@@ -40,6 +41,7 @@ export function filterEvents(events, filters = {}) {
 		libraryIds = [],
 		sections = [],
 		genres = [],
+		actionTypes = [],
 		month = null,
 		year = null,
 		inscription = null,
@@ -65,10 +67,24 @@ export function filterEvents(events, filters = {}) {
 		);
 	}
 
-	if (month !== null && year !== null) {
-		const targetMonth = `${year}-${String(month).padStart(2, '0')}`;
+	if (actionTypes.length > 0) {
+		const normalizedActionTypes = actionTypes.map((type) => type.trim().toLocaleLowerCase('fr'));
 
-		predicates.push((event) => event.startDate?.startsWith(targetMonth) ?? false);
+		predicates.push((event) =>
+			normalizedActionTypes.includes(event.actionType.trim().toLocaleLowerCase('fr'))
+		);
+	}
+
+	if (month !== null) {
+		const targetMonth = String(month).padStart(2, '0');
+
+		predicates.push((event) => event.startDate?.slice(5, 7) === targetMonth);
+	}
+
+	if (year !== null) {
+		const targetYear = String(year);
+
+		predicates.push((event) => event.startDate?.slice(0, 4) === targetYear);
 	}
 
 	if (inscription !== null) {
