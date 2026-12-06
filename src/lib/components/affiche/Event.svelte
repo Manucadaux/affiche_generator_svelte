@@ -1,7 +1,20 @@
 <script>
-	// @ts-nocheck
 	import { getEventImage } from '#lib/utils/imageStorage.js';
 
+	/**
+	 * @typedef {import('#lib/utils/types.js').Event} PosterEvent
+	 * @typedef {import('#lib/utils/types.js').Styles} PosterStyles
+	 */
+
+	/** @type {{
+	 * event: PosterEvent,
+	 * styles: PosterStyles,
+	 * nbEvents: number,
+	 * reverse: boolean,
+	 * eventIndex: number,
+	 * onSelectEvent?: (eventId: string) => void,
+	 * selectedEventId?: string | null
+	 * }} */
 	let { event, styles, nbEvents, reverse, eventIndex, onSelectEvent, selectedEventId } = $props();
 
 	let eventClass = $derived(['uno', 'duo', 'trio', 'quatro'][nbEvents - 1] ?? 'uno');
@@ -11,19 +24,20 @@
 	let titleSize = $derived(`${event.sizeTitle ?? 36}px`);
 	let descriptionSize = $derived(`${event.sizeDescription ?? 25}px`);
 
-	let imageUrl = $state(null);
+	let imageUrl = $state(/** @type {string | null} */ (null));
 	let imageReady = $state(false);
 	let eventId = $derived(event.id);
 	let imageVersion = $derived(event.imageVersion ?? 0);
 
 	// Charger l'image depuis IndexedDB
-	// Charger l'image depuis IndexedDB uniquement si l'identifiant change
 	$effect(() => {
 		const currentEventId = eventId;
 		const currentImageVersion = imageVersion;
 
 		let cancelled = false;
-		let objectUrl = null;
+
+		/** @type {string} */
+		let objectUrl = '';
 
 		imageUrl = null;
 		imageReady = false;

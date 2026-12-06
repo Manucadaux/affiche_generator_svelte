@@ -1,5 +1,4 @@
 <script>
-	// @ts-nocheck
 	import { onMount, tick } from 'svelte';
 
 	import { optionsLibrary, optionsMonth, defaultStyles } from '#lib/data/options.js';
@@ -7,14 +6,28 @@
 
 	import PageAffiche from '#lib/components/affiche/PageAffiche.svelte';
 
+	/**
+	 * @typedef {import('#lib/utils/types.js').AppDocument} AppDocument
+	 * @typedef {import('#lib/utils/types.js').Page} Page
+	 * @typedef {import('#lib/utils/types.js').Styles} Styles
+	 */
+
 	const IMAGE_READY_TIMEOUT = 15000;
 	const IMAGE_CHECK_INTERVAL = 100;
 
+	/**
+	 * @typedef {Object} Props
+	 * @property {string | null} documentId
+	 * @property {() => void} onFinish
+	 */
+
+	/** @type {Props} */
 	let { documentId, onFinish } = $props();
 
-	/** @type {import('#lib/utils/types.js').AppDocument | null} */
-	let activeDocument = $state(null);
+	/** @type {AppDocument | null} */
+	let activeDocument = $state(/** @type {AppDocument | null} */ (null));
 
+	/** @type {Page[]} */
 	let pages = $derived(activeDocument?.pages ?? []);
 
 	let selectedLibrary = $derived(
@@ -25,21 +38,26 @@
 		optionsMonth.find((option) => option.id === activeDocument?.monthId) ?? null
 	);
 
+	/** @type {Styles} */
 	let pdfStyles = $derived({
 		...defaultStyles,
 		...(activeDocument?.styles ?? {}),
-		zoom: '100%'
+		zoom: 100
 	});
 
 	let documentName = $derived(activeDocument?.name ?? 'Mon document');
 
-	let target = $state(null);
+	/** @type {HTMLDivElement | null} */
+	let target = $state(/** @type {HTMLDivElement | null} */ (null));
+
 	let exporting = $state(false);
 	let status = $state('Préparation du PDF...');
 
+	function handleSelectEvent() {}
+
 	/**
 	 * Attend que les images des événements soient prêtes.
-	 * @param {Element[]} events
+	 * @param {HTMLElement[]} events
 	 * @param {number} timeout
 	 * @returns {Promise<boolean>}
 	 */
@@ -57,10 +75,17 @@
 		return true;
 	}
 
+	/**
+	 * Génère et télécharge le PDF.
+	 * @returns {Promise<void>}
+	 */
 	async function exportPdf() {
-		if (exporting || !target) return;
+		const renderer = target;
 
-		const divs = target.querySelectorAll(':scope > .page');
+		if (exporting || !renderer) return;
+
+		/** @type {NodeListOf<HTMLElement>} */
+		const divs = renderer.querySelectorAll(':scope > .page');
 
 		if (divs.length === 0) {
 			status = 'Aucune affiche à exporter.';
@@ -153,11 +178,19 @@
 
 		await tick();
 
-		await new Promise((resolve) => requestAnimationFrame(resolve));
+		const renderer = target;
+
+		if (!renderer) {
+			status = 'Impossible de préparer les affiches pour l’export.';
+			return;
+		}
+
+		await new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
 
 		await document.fonts.ready;
 
-		const events = [...target.querySelectorAll('.event')];
+		/** @type {HTMLElement[]} */
+		const events = Array.from(renderer.querySelectorAll('.event'));
 
 		const imagesReady = await waitForEventImages(events);
 
@@ -167,7 +200,8 @@
 			return;
 		}
 
-		const backgroundImages = [...target.querySelectorAll('.imgContainer')];
+		/** @type {HTMLElement[]} */
+		const backgroundImages = Array.from(renderer.querySelectorAll('.imgContainer'));
 
 		await Promise.all(
 			backgroundImages.map(async (container) => {
@@ -194,7 +228,14 @@
 
 <div class="renderer" bind:this={target}>
 	{#each pages as page (page.id)}
-		<PageAffiche {selectedLibrary} {selectedMonth} {page} styles={pdfStyles} />
+		<PageAffiche
+			{selectedLibrary}
+			{selectedMonth}
+			{page}
+			styles={pdfStyles}
+			onSelectEvent={handleSelectEvent}
+			selectedEventId={null}
+		/>
 	{/each}
 </div>
 

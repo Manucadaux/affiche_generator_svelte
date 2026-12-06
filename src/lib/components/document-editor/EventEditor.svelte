@@ -1,17 +1,42 @@
 <script>
-	// @ts-nocheck
 	import { getEventImage } from '#lib/utils/imageStorage.js';
 
 	import EditableField from '#lib/components/ui/EditableField.svelte';
 
+	/**
+	 * @typedef {import('#lib/utils/types.js').Event} PosterEvent
+	 */
+
+	/**
+	 * @typedef {Object} Props
+	 * @property {PosterEvent} event
+	 * @property {<K extends keyof PosterEvent>(eventId: string, field: K, value: PosterEvent[K]) => void} onUpdateEvent
+	 * @property {(eventId: string, image: Blob) => Promise<void>} onChangeImage
+	 * @property {() => void} onBeginEdit
+	 * @property {() => void} onEndEdit
+	 * @property {() => void} onClose
+	 */
+
+	/** @type {Props} */
 	let { event, onUpdateEvent, onChangeImage, onBeginEdit, onEndEdit, onClose } = $props();
 
+	/** @type {string | null} */
 	let imageUrl = $state(null);
 	let imageError = $state('');
+
+	/** @type {string | null} */
 	let currentObjectUrl = null;
+
 	let eventId = $derived(event.id);
 	let imageVersion = $derived(event.imageVersion ?? 0);
 
+	/**
+	 * Met à jour un champ de l'événement.
+	 * @template {keyof PosterEvent} K
+	 * @param {K} field
+	 * @param {PosterEvent[K]} value
+	 * @returns {void}
+	 */
 	function update(field, value) {
 		onUpdateEvent(event.id, field, value);
 	}
@@ -48,6 +73,10 @@
 	});
 
 	// Choisir et enregistrer une nouvelle image
+	/**
+	 * @param {Event & { currentTarget: HTMLInputElement }} e
+	 * @returns {Promise<void>}
+	 */
 	async function handleImageChange(e) {
 		const input = e.currentTarget;
 		const file = input.files?.[0];

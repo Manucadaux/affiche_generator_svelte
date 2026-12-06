@@ -1,8 +1,41 @@
 <script>
-	// @ts-nocheck
 	import PageAffiche from '#lib/components/affiche/PageAffiche.svelte';
 	import PageToolbar from '#lib/components/document-editor/PageToolbar.svelte';
 
+	/**
+	 * @typedef {import('#lib/utils/types.js').Page} Page
+	 * @typedef {import('#lib/utils/types.js').Styles} Styles
+	 */
+
+	/**
+	 * @typedef {Object} Option
+	 * @property {number} id
+	 * @property {string} label
+	 * @property {string} text
+	 */
+
+	/**
+	 * @typedef {Object} Props
+	 * @property {number} pageNumber
+	 * @property {number} totalPages
+	 * @property {Option | null} selectedLibrary
+	 * @property {Option | null} selectedMonth
+	 * @property {Page} page
+	 * @property {Styles} styles
+	 * @property {boolean} canDelete
+	 * @property {(pageId: string) => void} onDeletePage
+	 * @property {(pageId: string) => void} onAddEvent
+	 * @property {(pageId: string) => void} onRemoveEvent
+	 * @property {(pageId: string, reverse: boolean) => void} onToggleReverse
+	 * @property {(pageId: string) => void} onToggleLock
+	 * @property {(eventId: string) => void} onSelectEvent
+	 * @property {boolean} isEditing
+	 * @property {(pageId: string) => void} onAddPage
+	 * @property {(pageId: string) => void} onDuplicatePage
+	 * @property {string | null} selectedEventId
+	 */
+
+	/** @type {Props} */
 	let {
 		pageNumber,
 		totalPages,
