@@ -18,7 +18,20 @@ export async function migrateDocumentsToIndexedDB() {
 		return;
 	}
 
-	const parsedDocuments = JSON.parse(rawDocuments);
+	/** @type {unknown} */
+	let parsedDocuments;
+
+	try {
+		parsedDocuments = JSON.parse(rawDocuments);
+	} catch (error) {
+		console.error(
+			'Impossible de lire les anciens documents. Les données originales sont conservées dans localStorage.',
+			error
+		);
+
+		localStorage.setItem(MIGRATION_KEY, '1');
+		return;
+	}
 
 	if (
 		!Array.isArray(parsedDocuments) ||
@@ -27,7 +40,12 @@ export async function migrateDocumentsToIndexedDB() {
 				document !== null && typeof document === 'object' && typeof document.id === 'string'
 		)
 	) {
-		throw new Error('Les anciennes données des documents sont invalides.');
+		console.error(
+			'Les anciennes données des documents sont invalides. Les données originales sont conservées dans localStorage.'
+		);
+
+		localStorage.setItem(MIGRATION_KEY, '1');
+		return;
 	}
 
 	/** @type {AppDocument[]} */
