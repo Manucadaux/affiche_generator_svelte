@@ -130,6 +130,7 @@
 		padding: 8px;
 		width: 100%;
 		box-sizing: border-box;
+		pointer-events: auto;
 	}
 
 	.eventCounter {
