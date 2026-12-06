@@ -7,12 +7,14 @@
 
 	import PageAffiche from '#lib/components/affiche/PageAffiche.svelte';
 
+	const IMAGE_READY_TIMEOUT = 15000;
+	const IMAGE_CHECK_INTERVAL = 100;
+
 	let { documentId, onFinish } = $props();
 
 	/** @type {import('#lib/utils/types.js').AppDocument | null} */
 	let activeDocument = $state(null);
 
-	// Récupérer les données du document chargé
 	let pages = $derived(activeDocument?.pages ?? []);
 
 	let selectedLibrary = $derived(
@@ -23,7 +25,6 @@
 		optionsMonth.find((option) => option.id === activeDocument?.monthId) ?? null
 	);
 
-	// Affichage à taille réelle pour le PDF
 	let pdfStyles = $derived({
 		...defaultStyles,
 		...(activeDocument?.styles ?? {}),
@@ -36,10 +37,29 @@
 	let exporting = $state(false);
 	let status = $state('Préparation du PDF...');
 
+	/**
+	 * Attend que les images des événements soient prêtes.
+	 * @param {Element[]} events
+	 * @param {number} timeout
+	 * @returns {Promise<boolean>}
+	 */
+	async function waitForEventImages(events, timeout = IMAGE_READY_TIMEOUT) {
+		const deadline = Date.now() + timeout;
+
+		while (events.some((event) => event.dataset.imageReady !== 'true')) {
+			if (Date.now() >= deadline) {
+				return false;
+			}
+
+			await new Promise((resolve) => setTimeout(resolve, IMAGE_CHECK_INTERVAL));
+		}
+
+		return true;
+	}
+
 	async function exportPdf() {
 		if (exporting || !target) return;
 
-		// Vérifier qu'il existe des affiches à exporter
 		const divs = target.querySelectorAll(':scope > .page');
 
 		if (divs.length === 0) {
@@ -50,11 +70,9 @@
 		exporting = true;
 		status = 'Génération du PDF en cours...';
 
-		// Laisse le temps à Svelte d'afficher le loader
 		await tick();
 
 		try {
-			// Import des bibliothèques
 			const { default: html2canvas } = await import('html2canvas-pro');
 			const { jsPDF } = await import('jspdf');
 
@@ -93,7 +111,6 @@
 				pdf.addImage(image, 'PNG', x, y, imageWidth, imageHeight);
 			}
 
-			// Télécharger le PDF
 			const safeDocumentName =
 				(documentName || 'Mon document')
 					.trim()
@@ -105,7 +122,6 @@
 
 			status = 'PDF généré avec succès !';
 
-			// Retour à l'accueil après un court délai
 			setTimeout(() => {
 				onFinish();
 			}, 1500);
@@ -137,21 +153,20 @@
 
 		await tick();
 
-		// Attendre le rendu du navigateur
 		await new Promise((resolve) => requestAnimationFrame(resolve));
 
-		// Attendre le chargement des polices
 		await document.fonts.ready;
 
-		// Attendre le chargement des images
-		// Attendre le chargement des images des évènements
 		const events = [...target.querySelectorAll('.event')];
 
-		while (events.some((event) => event.dataset.imageReady !== 'true')) {
-			await new Promise((resolve) => requestAnimationFrame(resolve));
+		const imagesReady = await waitForEventImages(events);
+
+		if (!imagesReady) {
+			status =
+				'Le chargement de certaines images a pris trop de temps. Retournez à l’éditeur et réessayez.';
+			return;
 		}
 
-		// Attendre également le décodage des images en arrière-plan
 		const backgroundImages = [...target.querySelectorAll('.imgContainer')];
 
 		await Promise.all(
@@ -172,20 +187,17 @@
 	});
 </script>
 
-<!-- Barre d'information -->
 <div class="toolbar">
 	<p>{status}</p>
 	<button onclick={onFinish} disabled={exporting}> Retour à l'éditeur </button>
 </div>
 
-<!-- Affiches à exporter -->
 <div class="renderer" bind:this={target}>
 	{#each pages as page (page.id)}
 		<PageAffiche {selectedLibrary} {selectedMonth} {page} styles={pdfStyles} />
 	{/each}
 </div>
 
-<!-- Superposition et loader -->
 {#if exporting}
 	<div class="loadingOverlay">
 		<div class="loaderContent">
