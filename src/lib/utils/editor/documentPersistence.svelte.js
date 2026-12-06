@@ -53,11 +53,6 @@ export function createDocumentPersistence() {
 				...document,
 				styles
 			};
-
-			document = {
-				...document,
-				styles
-			};
 		}
 
 		// Ajout de la propriété locked aux anciennes pages.
